@@ -1,0 +1,265 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Potato Touch Compact</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0f1820;color:#dce7ed;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;padding:10px;gap:8px}
+header{display:flex;align-items:center;justify-content:space-between;min-height:28px;letter-spacing:.08em}
+header .title{font-size:clamp(14px,2.3vw,24px);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header b{color:#d8b484}
+.hint{color:#78909c;font-size:.72em}
+#status{font-size:clamp(11px,1.5vw,16px);color:#ef9d85;white-space:nowrap}
+#status.ok{color:#79d6b1}
+main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px}
+.strip{background:linear-gradient(180deg,#1a2933 0%,#17242d 100%);border:1px solid #334853;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+.stripHeader{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.strip h2{margin:0;font-size:clamp(14px,2.2vw,22px);line-height:1.05;letter-spacing:.04em}
+.sub{color:#8ca0ac;font-size:clamp(10px,1.4vw,14px)}
+.dbReadout{color:#8fddc2;font-weight:700;font-variant-numeric:tabular-nums;font-size:clamp(12px,1.7vw,18px);white-space:nowrap}
+.settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.setting{background:#101b23;border:1px solid #2d404b;border-radius:10px;padding:6px 6px 4px;display:grid;gap:4px;text-align:center;min-width:0}
+.setting label{font-size:clamp(9px,1.15vw,12px);color:#a8bbc6;letter-spacing:.03em}
+.setting output{font-variant-numeric:tabular-nums;font-size:clamp(11px,1.45vw,15px)}
+input[type=range]{width:100%;margin:0;accent-color:#70c8aa;touch-action:none}
+.mix{flex:1;min-height:0;display:grid;grid-template-columns:26px 1fr 102px;gap:8px;align-items:stretch}
+.meters{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;min-height:0}
+.meter{position:relative;background:#081017;border:1px solid #17252d;border-radius:6px;overflow:hidden;min-height:0}
+.fill{position:absolute;left:0;right:0;bottom:0;height:100%;transform-origin:bottom;transform:scaleY(0);background:linear-gradient(to top,#43b888 0%,#6fd09a 68%,#eac45c 84%,#ed695d 100%)}
+.centerCol{display:grid;grid-template-columns:1fr auto;gap:8px;min-width:0;min-height:0}
+.fader{position:relative;background:#101b23;border:1px solid #283b46;border-radius:12px;touch-action:none;cursor:ns-resize;min-height:0;display:flex;justify-content:center;align-items:stretch;overflow:hidden}
+.rail{position:absolute;top:8%;bottom:8%;width:7px;background:#455b67;border-radius:5px}
+.zero{position:absolute;top:21.33%;width:84%;border-top:1px dashed #5f7681}
+.thumb{position:absolute;left:9%;width:82%;height:clamp(24px,4.3vh,38px);background:#8ac8b5;color:#142a25;border:1px solid #b1e3d3;border-radius:8px;display:grid;place-items:center;transform:translateY(-50%);font-weight:700;pointer-events:none;box-shadow:0 3px 8px #0008;font-size:clamp(11px,1.35vw,15px)}
+.routeWrap{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+button{font:inherit;color:#a8b9c4;background:#13202a;border:1px solid #3d515d;border-radius:10px;touch-action:manipulation;cursor:pointer;padding:0;min-height:42px}
+.route{font-size:clamp(12px,1.5vw,16px);font-weight:600}
+button.on{color:#a7f1cf;background:#234b40;border-color:#65bc9e}
+button.mute.on{color:#ffd2d2;background:#753d42;border-color:#e77b7b}
+.footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.footer button{min-height:34px;font-size:clamp(11px,1.3vw,14px)}
+body.off .fader{pointer-events:none;opacity:.55}
+button:disabled,input:disabled{opacity:.35}
+@media (max-width:740px){
+  body{padding:6px;gap:6px}
+  .strip{padding:7px;gap:6px;border-radius:10px}
+  .mix{grid-template-columns:22px 1fr 84px;gap:6px}
+  .routeWrap{gap:4px}
+  button{border-radius:8px;min-height:34px}
+  .footer button{min-height:28px}
+}
+
+:root{--bg:#0f1820;--panel:#1a2933;--well:#101b23;--accent:#70c8aa;--slider:#8ac8b5;--text:#dce7ed;--muted:#8ca0ac;--border:#334853;--button:#13202a;--mute:#e77b7b;--meter:#43b888;--peak:#ed695d;--warn:#eac45c;--brand:#d8b484;--radius:14px}
+html,body{background:var(--bg);color:var(--text)}header b{color:var(--brand)}.hint,.sub,.setting label{color:var(--muted)}#status.ok,.dbReadout{color:var(--accent)}.strip{background:var(--panel);border-color:var(--border);border-radius:var(--radius)}.setting,.fader{background:var(--well);border-color:var(--border)}input[type=range]{accent-color:var(--slider)}.thumb{background:var(--slider);border-color:var(--slider);color:var(--thumb-text,#142a25)}.rail{background:var(--border)}.zero{border-color:var(--muted)}.meter{background:var(--bg);border-color:var(--border)}.fill{background:linear-gradient(to top,var(--meter) 0%,var(--meter) 68%,var(--warn) 84%,var(--peak) 100%)}button{background:var(--button);border-color:var(--border);color:var(--text)}button.on{background:color-mix(in srgb,var(--accent) 23%,var(--well));border-color:var(--accent);color:var(--accent)}button.mute.on{background:color-mix(in srgb,var(--mute) 24%,var(--well));border-color:var(--mute);color:var(--mute)}.mix{grid-template-columns:26px minmax(0,1fr)}.centerCol{grid-template-columns:minmax(0,1fr) minmax(76px,34%)}.routeWrap{min-width:0}.routeWrap button{min-width:0}.headRight{display:flex;align-items:center;gap:8px;flex-shrink:0}#themeOpen{min-height:28px;padding:3px 9px;font-size:12px}#themePanel{position:fixed;inset:0;z-index:10;background:var(--bg);padding:12px;overflow:auto;display:flex;flex-direction:column;gap:12px}#themePanel[hidden]{display:none}.themeHead,.themeActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.themeHead h2{flex:1;margin:0;font-size:20px}.themeActions button,.themeHead button{padding:8px 12px;min-height:36px}.themeGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}.themeField{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px;display:grid;gap:5px;font-size:12px}.themeField input[type=color]{width:100%;height:34px;padding:2px;border:1px solid var(--border);border-radius:6px;background:var(--well);cursor:pointer}.themeField code{color:var(--muted);font-size:11px}.themeNote{font-size:12px;color:var(--muted);margin:0}#themeMessage{font-size:12px;color:var(--accent)}#themeImport{display:none}
+.themeField{position:relative}.themeSwatch{width:100%;height:34px;min-height:34px;border:2px solid var(--border);border-radius:6px;cursor:pointer}.themeInline{grid-column:1/-1;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px;display:grid;gap:8px}.themeInline[hidden]{display:none}.palette{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}.palette button{min-height:28px;border:1px solid #888;border-radius:5px}.rgbRow{display:grid;grid-template-columns:65px 1fr 32px;align-items:center;gap:8px;font-size:12px}.themeField code{display:none}.themeField.radiusField code{display:block}
+#themePanel{inset:auto;top:48px;right:10px;width: min(320px, calc(100vw - 16px));max-height: min(460px, calc(100vh - 16px));padding:0;gap:0;overflow:hidden;border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 26px #0009;background:var(--bg)}
+#themeDrag{flex:none;flex-wrap:nowrap;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--border);cursor:move;touch-action:none;user-select:none}
+#themeDrag h2{font-size:15px}#themeDrag button{min-height:30px;padding:4px 10px}#themeBody{overflow:auto;overscroll-behavior:contain;min-height:0;padding:9px;display:flex;flex-direction:column;gap:8px}
+#themePanel .themeGrid{grid-template-columns:1fr;gap:4px}#themePanel .themeField{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;padding:4px 7px;gap:6px}#themePanel .themeSwatch{height:28px;min-height:28px}#themePanel .radiusField{grid-template-columns:1fr 85px 35px}#themePanel .themeActions{gap:4px}#themePanel .themeActions button{font-size:11px;padding:4px 7px;min-height:30px}#themePanel .palette{grid-template-columns:repeat(8,minmax(0,1fr))}#themePanel .themeInline{padding:7px}#themePanel .themeInline h2{font-size:14px}#themePanel .rgbRow{grid-template-columns:42px 1fr 28px} 
+
+/* Compact mixer controls */
+.settings{gap:6px;flex:none}.settingButton{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 8px;min-height:34px;font-size:clamp(10px,1.35vw,13px);font-weight:600;min-width:0}.settingButton output{color:var(--accent);font-variant-numeric:tabular-nums;font-weight:500}.settingButton[aria-expanded=true]{border-color:var(--accent)}
+.mix{grid-template-columns:26px minmax(0,1fr);gap:10px}.centerCol{grid-template-columns:minmax(0,1fr) minmax(76px,40%);gap:10px}.fader{width:min(100%,86px);justify-self:center;align-self:stretch}.thumb{width:min(78%,64px);left:50%;transform:translate(-50%,-50%);height:clamp(24px,4.2vh,32px)}.routeWrap{grid-template-rows:repeat(2,minmax(0,1fr))}.routeWrap button{min-height:0}.rail{width:5px}.zero{width:70%;top:22%}
+#paramPanel{position:fixed;z-index:11;width:min(244px,calc(100vw - 16px));background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;box-shadow:0 6px 22px #0008;display:grid;gap:10px}#paramPanel[hidden]{display:none}#paramPanel .paramHead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}#paramPanel button{min-height:30px;padding:4px 10px}#paramPanel .paramValue{color:var(--accent);text-align:center;font-size:22px;font-variant-numeric:tabular-nums}#paramPanel input{height:28px;max-width:210px;justify-self:center}#paramPanel .paramBounds{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+
+#recToggle{min-height:28px;padding:3px 8px;font-size:12px}#recPanel{flex:none;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:7px;display:grid;gap:6px}#recPanel[hidden]{display:none}.recHead{display:flex;align-items:center;gap:8px;font-size:12px}.recHead strong{letter-spacing:.06em}.recHead span{flex:1;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#recClose{min-height:24px;padding:2px 8px}.recRow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.recRow button{min-height:32px;font-size:12px;padding:3px;white-space:nowrap}.recRow .recordAction{color:var(--mute)}.recRow .settingButton{justify-content:center;gap:6px}.recRouting{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.3fr) minmax(0,1.7fr)}@media(max-height:500px){#recPanel{position:fixed;bottom:6px;left:6px;right:6px;z-index:8;box-shadow:0 6px 22px #0008}} 
+#soundPanel{position:fixed;z-index:15;top:48px;left:8px;width:min(380px,calc(100vw - 16px));max-height:calc(100vh - 60px);background:var(--bg);border:1px solid var(--border);border-radius:12px;box-shadow:0 6px 24px #0008;display:flex;flex-direction:column;gap:6px;padding:8px}#soundPanel[hidden]{display:none}#soundDrag{display:flex;align-items:center;justify-content:space-between;cursor:move;touch-action:none}#soundPanel button{padding:5px 8px;min-height:32px}#soundPanel select,#soundPanel input{background:var(--well);color:var(--text);border:1px solid var(--border);padding:7px;border-radius:6px;font:inherit;width:100%}#soundList{overflow:auto;min-height:60px;max-height:300px;display:grid;gap:4px;touch-action:pan-y}#soundList button{text-align:left;overflow-wrap:anywhere;white-space:normal}#soundPath,#soundMsg,#loadedName{font-size:11px;color:var(--muted);overflow-wrap:anywhere}#loadedName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#browseOpen{min-height:28px;padding:3px 8px;font-size:12px}
+
+/* Full-page tape view; shared header remains visible. */
+#main[hidden],#recPanel[hidden]{display:none}
+#recToggle[aria-pressed="true"],#mixerTab[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-text,#101820);font-weight:700}
+#mixerTab{min-height:28px;padding:3px 8px;font-size:12px}
+#recPanel{position:static;inset:auto;flex:1;min-height:0;overflow:auto;box-shadow:none;padding:clamp(10px,2vw,24px);gap:clamp(10px,2vh,20px);display:flex;flex-direction:column;justify-content:center}
+#recPanel .recHead{flex-wrap:wrap;font-size:clamp(13px,2vw,20px)}
+#recPanel .recHead span{flex:1 1 100%;order:3;white-space:normal}
+#recPanel .recHead strong{flex:1}
+#recPanel #loadedName{background:var(--well);border:1px solid var(--border);border-radius:var(--radius);padding:16px;font-size:clamp(13px,2vw,20px);white-space:normal}
+#recTransport,#recRouting{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#recPanel .recRow button{min-height:clamp(36px,8vh,64px);font-size:clamp(13px,2vw,19px);white-space:normal}
+#recPanel #browseOpen,#recPanel #recClose{min-height:38px;padding:6px 12px;font-size:14px}
+@media(max-height:500px){#recPanel{justify-content:flex-start}#recTransport,#recRouting{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+[hidden]{display:none!important}#settingsPage{flex:1;min-height:0;overflow:auto;padding:12px;background:var(--panel);border-radius:var(--radius)}#settingsPage h2,#settingsPage h3{margin:8px 0}#settingsPage p{color:var(--muted);font-size:13px}.optionGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px}.optionGrid label{display:flex;align-items:center;gap:8px;background:var(--well);padding:8px;border-radius:8px;min-height:40px}.optionGrid input{width:20px;height:20px;accent-color:var(--accent)}.optionGrid input[type=text]{width:100%;height:30px;background:var(--bg);color:var(--text);border:1px solid var(--border)}.channelOption{display:grid!important;grid-template-columns:22px 1fr}.channelOption input[type=text]{grid-column:2}#settingsPage>button{padding:8px 12px;margin:4px}#settingsTab{min-height:28px;padding:3px 8px;font-size:12px}#settingsTab[aria-pressed=true]{background:var(--accent);color:var(--bg)}main{overflow:auto;grid-template-rows:none;grid-auto-rows:minmax(275px,1fr)}.strip h2{font-size:clamp(13px,2vh,20px)}.sub,.dbReadout{font-size:clamp(11px,1.9vh,18px)}.routeWrap{grid-template-rows:none;grid-auto-rows:minmax(24px,1fr)}.routeWrap button{font-size:clamp(11px,1.8vh,16px)}.headRight{gap:5px}header .title{font-size:clamp(12px,2vh,20px)}@media(max-width:600px){header .hint{display:none}header{flex-wrap:wrap}.headRight{flex-wrap:wrap}.settingButton{padding:4px;font-size:10px}}@media(min-width:1200px){#recPanel{max-width:1000px;width:100%;align-self:center}}
+
+#recTransport{grid-template-columns:repeat(3,minmax(0,1fr))}#recRouting{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}.strip h2{overflow-wrap:anywhere}.stripHeader>div:first-child{min-width:0}#recPanel{position:static;overflow:auto} .zero{top:22%}
+
+.gainReset{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:4px 8px;white-space:nowrap;touch-action:manipulation;font-size:inherit;color:var(--accent);border-color:var(--border);background:var(--button);flex-shrink:0}.gainReset::before{content:'↺';font-size:1.1em}.gainReset:active:not(:disabled){background:var(--accent);color:var(--thumb-text)}.gainReset.noReset{border-color:transparent;background:transparent;padding:0;opacity:1}.gainReset.noReset::before{display:none}.gainReset .dbReadout{font-size:clamp(11px,1.5vw,16px)}
+</style>
+</head>
+<body class="off">
+<header>
+  <div class="title">VOICEMEETER <b>POTATO</b> <span class="hint">/ COMPACT TOUCH MIXER</span></div>
+  <div class="headRight"><div id="status">CONNECTING</div><button id="mixerTab" aria-pressed="true">Mixer</button><button id="recToggle" aria-pressed="false" aria-expanded="false">▣ Tape</button><button id="settingsTab" aria-pressed="false">⚙ Settings</button></div>
+</header>
+<main id="main"></main><section id="settingsPage" hidden><h2>Settings</h2><p>Choose the channels and controls visible on your display. Hidden controls retain their audio settings.</p><h3>Input channels</h3><div id="channelOptions" class="optionGrid"></div><h3>Routing buttons</h3><div id="routeOptions" class="optionGrid"></div><h3>Mixer controls</h3><div id="controlOptions" class="optionGrid"></div><h3>Appearance</h3><button id="themeOpen">Customize colors &amp; appearance (live preview)</button><button id="resetLayout">Reset layout preferences</button><p>Resize the iFrame in iCUE to change the layout automatically.</p></section><section id="recPanel" hidden aria-label="Tape recorder"><div class="recHead"><strong>TAPE RECORDER</strong><span id="recFeedback" role="status">Controls ready when connected</span><button id="browseOpen">Browse</button><button id="recClose">Back to mixer</button></div><div id="loadedName">Last loaded: —</div><div class="recRow" id="recTransport"></div><div class="recRow recRouting" id="recRouting"></div></section>
+<section id="soundPanel" hidden aria-label="Browse sounds"><div id="soundDrag"><strong>⠿ Browse sounds</strong><button id="soundClose">Done</button></div><select id="soundRoot" aria-label="Sound folder"></select><div id="soundPath"></div><input id="soundSearch" type="search" placeholder="Filter this folder…" aria-label="Search sounds"><button id="soundUp">↑ Parent folder</button><div id="soundList"></div><div id="soundMsg" role="status"></div></section><section id="themePanel" hidden aria-label="Appearance settings"><div class="themeHead" id="themeDrag"><h2>⠿ Appearance</h2><button id="themeClose">Done</button></div><div id="themeBody"><p class="themeNote">Changes apply instantly and are saved on this browser. Audio settings are not affected.</p><div class="themeActions" id="presets"></div><div class="themeGrid" id="themeFields"></div><div class="themeInline" id="inlineColors" hidden></div><div class="themeActions"><button id="themeReset">Reset defaults</button><button id="themeExport">Export theme</button><button id="themeLoad">Import theme</button><input id="themeImport" type="file" accept=".json,application/json"></div><div id="themeMessage" role="status"></div></div></section>
+<section id="paramPanel" hidden aria-label="Audio parameter"><div class="paramHead"><span id="paramTitle"></span><button id="paramClose" aria-label="Close adjustment">Done</button></div><div id="paramValue" class="paramValue"></div><div id="paramSlider"></div><div class="paramBounds"><span id="paramMin"></span><span id="paramMax"></span></div></section><script>
+const token='__TOKEN__';
+const ids=[0,1,2,3,4,5,6,7];
+const names=['STEREO INPUT 1','STEREO INPUT 2','STEREO INPUT 3','STEREO INPUT 4','STEREO INPUT 5','VIRTUAL INPUT 1','VIRTUAL INPUT 2','VIRTUAL INPUT 3'];
+const routes=['A1','A2','A3','A4','A5','B1','B2','B3'];
+const controls=new Map(), pending=new Map(), active=new Set(), jobs=new Map(), sending=new Set();
+let connected=false;
+const main=document.getElementById('main'),status=document.getElementById('status');
+function el(tag,cls,text){const e=document.createElement(tag); if(cls)e.className=cls; if(text!==undefined)e.textContent=text; return e}
+function show(p,v){
+  const c=controls.get(p); if(!c)return; c.value=v;
+  if(c.kind==='button'){c.node.classList.toggle('on',v>=.5); c.node.setAttribute('aria-pressed',v>=.5)}
+  else if(c.kind==='range'){c.node.value=v; c.out.textContent=Number(v).toFixed(1);if(openParam===p)paramValue.textContent=Number(v).toFixed(1)}
+  else {c.thumb.style.top=(8+(12-v)/72*84)+'%'; c.thumb.textContent=Number(v).toFixed(1); c.out.textContent=(v>0?'+':'')+Number(v).toFixed(1)+' dB'}
+}
+function change(p,v){if(!connected||!controls.get(p)?.available)return; show(p,v); pending.set(p,performance.now()+500); jobs.set(p,v); send(p)}
+async function send(p){
+  if(sending.has(p))return; sending.add(p);
+  try{
+    while(jobs.has(p)){
+      const v=jobs.get(p); jobs.delete(p);
+      const r=await fetch('/api/set',{method:'POST',headers:{'Content-Type':'application/json','X-Mixer-Token':token},body:JSON.stringify({parameter:p,value:v})});
+      if(!r.ok){jobs.delete(p);pending.delete(p); status.textContent='COMMAND REJECTED'; break}
+      pending.set(p,performance.now()+350);
+      await new Promise(r=>setTimeout(r,45));
+    }
+  }catch(e){jobs.delete(p);pending.delete(p)}
+  finally{sending.delete(p)}
+}
+function button(p,label,cls='route'){const b=el('button',cls,label); b.disabled=true; controls.set(p,{kind:'button',node:b,value:0}); b.onclick=()=>change(p,controls.get(p).value>=.5?0:1); return b}
+const paramPanel=document.getElementById('paramPanel'),paramValue=document.getElementById('paramValue'),paramSlider=document.getElementById('paramSlider');let openParam=null;
+function closeParam(){if(openParam){const c=controls.get(openParam);c.trigger.setAttribute('aria-expanded','false');active.delete(openParam)}openParam=null;paramPanel.hidden=true;paramSlider.replaceChildren()}
+function showParam(k,trigger){if(openParam===k){closeParam();return}closeParam();const c=controls.get(k);if(c.node.disabled)return;openParam=k;trigger.setAttribute('aria-expanded','true');document.getElementById('paramTitle').textContent=c.title;paramValue.textContent=Number(c.value).toFixed(1);document.getElementById('paramMin').textContent=c.node.min;document.getElementById('paramMax').textContent=c.node.max;paramSlider.append(c.node);paramPanel.hidden=false;const b=trigger.getBoundingClientRect(),r=paramPanel.getBoundingClientRect();paramPanel.style.left=Math.max(8,Math.min(b.left,innerWidth-r.width-8))+'px';paramPanel.style.top=Math.max(8,Math.min(b.bottom+6,innerHeight-r.height-8))+'px'}
+document.getElementById('paramClose').onclick=closeParam;document.addEventListener('pointerdown',e=>{if(openParam&&!paramPanel.contains(e.target)&&!e.target.closest('.settingButton'))closeParam()});window.addEventListener('resize',closeParam);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeParam()});
+const meters=[];
+ids.forEach((id,i)=>{
+  const p='Strip['+id+'].';
+  const card=el('section','strip');card.dataset.channel=id;
+  const head=el('div','stripHeader');
+  const left=el('div');
+  left.append(el('h2','',names[i]),el('div','sub',id<5?'HARDWARE INPUT '+(id+1):'VIRTUAL INPUT '+(id-4)));
+  const db=el('div','dbReadout','0.0 dB');
+  const resetGain=el('button','gainReset');resetGain.type='button';resetGain.disabled=true;resetGain.title='Reset gain to 0.0 dB';resetGain.setAttribute('aria-label','Reset '+names[i]+' gain to 0.0 dB');resetGain.append(db);head.append(left,resetGain); card.append(head);
+
+  const settings=el('div','settings');
+  const opts=id<5
+    ? [['Comp','COMP',0,10],['Gate','GATE',0,10],['Denoiser','DENOISE',0,10]]
+    : [['EQGain3','TREBLE',-12,12],['EQGain2','MID',-12,12],['EQGain1','BASS',-12,12]];
+  for(const [key,label,min,max] of opts){
+    const k=p+key,d=el('button','settingButton'),l=el('span','',label),o=el('output','','—'),r=el('input');d.disabled=true;d.setAttribute('aria-expanded','false');d.onclick=()=>showParam(k,d);
+    r.type='range'; r.min=min; r.max=max; r.step=.1; r.disabled=true; r.setAttribute('aria-label',label);
+    controls.set(k,{kind:'range',node:r,out:o,value:0,trigger:d,title:names[i]+' · '+label});
+    r.onpointerdown=()=>active.add(k); r.onpointerup=r.onpointercancel=r.onlostpointercapture=r.onblur=()=>active.delete(k); r.oninput=()=>change(k,Number(r.value));
+    d.append(l,o); settings.append(d);
+  }
+  card.append(settings);
+
+  const mix=el('div','mix');
+  const meterCol=el('div','meters');
+  const pair=[];
+  for(let j=0;j<2;j++){
+    const track=el('div','meter'),fill=el('div','fill'); track.append(fill); meterCol.append(track); pair.push(fill)
+  }
+  meters.push(pair);
+
+  const centerCol=el('div','centerCol');
+  const f=el('div','fader'), thumb=el('div','thumb','—');
+  f.append(el('div','rail'),el('div','zero'),thumb);
+  const gainKey=p+'Gain';
+  controls.set(gainKey,{kind:'fader',node:f,thumb,out:db,value:0,resetGain});resetGain.onclick=()=>{if(layout.groups.includes('reset'))change(gainKey,0)};
+  show(gainKey,0);
+  function move(e){const b=f.getBoundingClientRect(); const t=Math.max(0,Math.min(1,((e.clientY-b.top)/b.height-.08)/.84)); change(gainKey,Math.round((12-t*72)*2)/2)}
+  f.onpointerdown=e=>{if(!connected||!controls.get(gainKey)?.available)return; f.setPointerCapture(e.pointerId); active.add(gainKey); move(e)};
+  f.onpointermove=e=>{if(active.has(gainKey))move(e)};
+  f.onpointerup=f.onpointercancel=f.onlostpointercapture=()=>active.delete(gainKey);
+
+  const routeWrap=el('div','routeWrap');
+  routes.forEach(r=>{const b=button(p+r,r,'route');b.dataset.route=r;routeWrap.append(b)});
+  centerCol.append(f,routeWrap);
+  mix.append(meterCol,centerCol);
+  card.append(mix);
+
+  const foot=el('div','footer');
+  foot.append(button(p+'Mute','MUTE','mute'),button(p+'Solo','SOLO',''));
+  if(id<5) foot.append(button(p+'Mono','MONO',''));
+
+  card.append(foot);
+  main.append(card);
+});
+const recPanel=document.getElementById('recPanel'),recToggle=document.getElementById('recToggle'),recFeedback=document.getElementById('recFeedback');
+function toggleRecorder(open){document.getElementById("settingsPage").hidden=true;document.getElementById("settingsTab").setAttribute("aria-pressed","false");closeParam();recPanel.hidden=!open;main.hidden=open;recToggle.setAttribute('aria-expanded',String(open));recToggle.setAttribute('aria-pressed',String(open));document.getElementById('mixerTab').setAttribute('aria-pressed',String(!open));if(!open){document.getElementById('soundPanel').hidden=true;{recordArmedUntil=0;recCommands.forEach(b=>{if(b.classList.contains('recordAction'))b.textContent='● REC'})}}try{localStorage.setItem('vm-edge-rec-open',open?'1':'0')}catch(e){}}
+recToggle.onclick=()=>toggleRecorder(recPanel.hidden);document.getElementById('mixerTab').onclick=()=>toggleRecorder(false);document.getElementById('recClose').onclick=()=>toggleRecorder(false);
+
+const recCommands=[];let recBusy=false, recordArmedUntil=0;
+for(const [key,label,title] of [['rew','⏪','Rewind'],['ff','⏩','Fast forward'],['play','▶','Play'],['stop','■','Stop'],['record','● REC','Record audio'],['replay','↺','Play from start']]){
+ const b=el('button',key==='record'?'recordAction':'',label);b.title=title;b.setAttribute('aria-label',title);if(key==='record')b.setAttribute('aria-label','Record audio (two taps to confirm)');b.disabled=true;recCommands.push(b);document.getElementById('recTransport').append(b);
+ b.onclick=async()=>{if(!connected||!recAvailable||recBusy)return;if(key==='record'&&(!recordArmedUntil||performance.now()>=recordArmedUntil)){recordArmedUntil=performance.now()+4000;recFeedback.textContent='Tap REC again within 4 seconds to record';b.textContent='CONFIRM REC';setTimeout(()=>{if(performance.now()>=recordArmedUntil)b.textContent=label},4100);return}recordArmedUntil=0;recCommands.forEach(x=>{if(x.classList.contains('recordAction'))x.textContent='● REC'});recBusy=true;recCommands.forEach(x=>x.disabled=true);try{const r=await fetch('/api/set',{method:'POST',headers:{'Content-Type':'application/json','X-Mixer-Token':token},body:JSON.stringify({parameter:'Recorder.'+key,value:1})});if(!r.ok)throw Error('Rejected');recFeedback.textContent=title+' command sent'}catch(e){recFeedback.textContent=title+' failed — check server / API'}finally{recBusy=false;recCommands.forEach(x=>x.disabled=!connected||!recAvailable)}};
+}
+let recAvailable=false;const rr=document.getElementById('recRouting');routes.forEach(r=>{const b=button('Recorder.'+r,r);b.dataset.route=r;rr.append(b)});rr.append(button('Recorder.mode.Loop','LOOP'));
+const rg='Recorder.gain',rt=el('button','settingButton'),ro=el('output','','—'),ri=el('input');rt.append(el('span','','GAIN'),ro);rt.disabled=true;rt.setAttribute('aria-expanded','false');ri.type='range';ri.min=-60;ri.max=12;ri.step=.5;ri.disabled=true;ri.setAttribute('aria-label','Recorder playback gain');controls.set(rg,{kind:'range',node:ri,out:ro,value:0,trigger:rt,title:'Tape · playback gain'});rt.onclick=()=>showParam(rg,rt);ri.oninput=()=>change(rg,Number(ri.value));ri.onpointerdown=()=>active.add(rg);ri.onpointerup=ri.onpointercancel=ri.onlostpointercapture=ri.onblur=()=>active.delete(rg);rr.append(rt);
+
+const sp=document.getElementById('soundPanel'),sr=document.getElementById('soundRoot'),sl=document.getElementById('soundList'),sm=document.getElementById('soundMsg'),ss=document.getElementById('soundSearch');let entries=[],parent=null,seq=0;
+async function soundRequest(url,body){const opts={headers:{'X-Mixer-Token':token},cache:'no-store'};if(body){opts.method='POST';opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body)}const r=await fetch(url,opts),d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d}
+function renderSounds(){sl.replaceChildren();const q=ss.value.toLowerCase();for(const e of entries.filter(e=>e.name.toLowerCase().includes(q))){const b=el('button','',(e.dir?'📁 ':'♪ ')+e.name);b.onclick=async()=>{if(e.dir)return listSounds(e.path);try{const d=await soundRequest('/api/sounds/load',{root:Number(sr.value),path:e.path});sm.textContent='Load requested: '+d.loaded;document.getElementById('loadedName').textContent='Last loaded: '+d.loaded;sp.hidden=true;recFeedback.textContent='Sound load requested'}catch(err){sm.textContent=err.message}};sl.append(b)}if(!sl.children.length)sl.append(el('div','','No matching sounds'))}
+async function listSounds(path=''){const n=++seq;sm.textContent='Loading…';entries=[];sl.replaceChildren();try{const d=await soundRequest('/api/sounds/list?'+new URLSearchParams({root:sr.value,path}));if(n!==seq)return;entries=d.entries;parent=d.parent;document.getElementById('soundPath').textContent=d.path;document.getElementById('soundUp').disabled=parent===null;ss.value='';renderSounds();sm.textContent='Tap a sound to load it.'}catch(e){if(n===seq)sm.textContent=e.message}}
+document.getElementById('browseOpen').onclick=async()=>{sp.hidden=false;try{const d=await soundRequest('/api/sounds/roots');sr.replaceChildren();for(const r of d.roots){const o=el('option','',r.name);o.value=r.id;sr.append(o)}let fav;try{fav=localStorage.getItem('vm-edge-sound-root')}catch(e){}if([...sr.options].some(o=>o.value===fav))sr.value=fav;if(sr.options.length)listSounds();else sm.textContent='Configure sound-folders.json first.'}catch(e){sm.textContent=e.message}};sr.onchange=()=>{try{localStorage.setItem('vm-edge-sound-root',sr.value)}catch(e){}listSounds()};ss.oninput=renderSounds;document.getElementById('soundUp').onclick=()=>{if(parent!==null)listSounds(parent)};document.getElementById('soundClose').onclick=()=>{sp.hidden=true};const sd=document.getElementById('soundDrag');let soundDrag=null;function clampSound(x,y){const r=sp.getBoundingClientRect();sp.style.left=Math.max(0,Math.min(x,innerWidth-r.width))+'px';sp.style.top=Math.max(0,Math.min(y,innerHeight-r.height))+'px'}sd.onpointerdown=e=>{if(e.target.closest('button'))return;const r=sp.getBoundingClientRect();soundDrag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};sd.setPointerCapture(e.pointerId)};sd.onpointermove=e=>{if(soundDrag?.id===e.pointerId)clampSound(e.clientX-soundDrag.x,e.clientY-soundDrag.y)};sd.onpointerup=sd.onpointercancel=sd.onlostpointercapture=()=>soundDrag=null;window.addEventListener('resize',()=>{if(!sp.hidden){const r=sp.getBoundingClientRect();clampSound(r.left,r.top)}});
+async function poll(){
+  try{
+    const visible=!main.hidden; const q=new URLSearchParams({channels:visible?layout.channels.join(','):'',tape:recPanel.hidden?'0':'1',meters:visible&&layout.groups.includes('meters')?'1':'0'});
+    const r=await fetch('/api/state?'+q,{headers:{'X-Mixer-Token':token},cache:'no-store'});
+    const d=await r.json();
+    connected=!!d.connected; document.getElementById('loadedName').textContent='Last loaded via widget: '+(d.loaded||'—'); const wasRec=recAvailable;recAvailable=connected&&Object.keys(d.values||{}).some(p=>p.startsWith('Recorder.'));recCommands.forEach(b=>b.disabled=!recAvailable||recBusy);if(wasRec!==recAvailable||!recAvailable)recFeedback.textContent=recAvailable?'Ready · commands only':connected?'Recorder unavailable — update server':'Disconnected';
+    document.body.classList.toggle('off',!connected);
+    status.className=connected?'ok':'';
+    status.textContent=connected?'● CONNECTED':'● VOICEMEETER OFFLINE';
+    for(const [p,c] of controls){
+      const available=connected&&Object.hasOwn(d.values||{},p);c.available=available;
+      if(c.kind!=='fader') c.node.disabled=!available; if(c.trigger)c.trigger.disabled=!available; if(c.resetGain)c.resetGain.disabled=!available||!layout.groups.includes('reset');
+      if(available&&!active.has(p)&&!sending.has(p)&&!(pending.get(p)>performance.now())) show(p,d.values[p]);
+    }
+    meters.forEach((pair,i)=>pair.forEach((f,j)=>{
+      const v=connected?(d.levels?.[i]?.[j]??-60):-60;
+      f.style.transform='scaleY('+Math.max(0,Math.min(1,(v+60)/72))+')';
+    }));
+  }catch(e){
+    connected=false;recAvailable=false;recCommands.forEach(b=>b.disabled=true);recFeedback.textContent='Disconnected'; document.body.classList.add('off'); status.className=''; status.textContent='● BRIDGE OFFLINE';
+    for(const c of controls.values()){if(c.kind!=='fader')c.node.disabled=true;if(c.trigger)c.trigger.disabled=true;if(c.resetGain)c.resetGain.disabled=true;}closeParam();
+  }finally{setTimeout(poll,connected?(!main.hidden&&layout.groups.includes('meters')?100:500):1000)}
+}
+try{if(localStorage.getItem('vm-edge-rec-open')==='1')toggleRecorder(true)}catch(e){}
+
+const themeDefaults={bg:'#0f1820',panel:'#1a2933',well:'#101b23',accent:'#70c8aa',slider:'#8ac8b5',text:'#dce7ed',muted:'#8ca0ac',border:'#334853',button:'#13202a',mute:'#e77b7b',meter:'#43b888',warn:'#eac45c',peak:'#ed695d',brand:'#d8b484',radius:14};
+const themeLabels={bg:'Background',panel:'Channel cards',well:'Fader & control background',accent:'Accent / active routing',slider:'Sliders & fader handles',text:'Main text',muted:'Secondary text',border:'Borders & fader tracks',button:'Inactive buttons',mute:'Mute active',meter:'Audio meter',warn:'Meter warning',peak:'Meter peak',brand:'Potato title'};
+const themePresets={Original:{},AMOLED:{bg:'#000000',panel:'#101010',well:'#080808',border:'#353535',button:'#171717',text:'#eeeeee',muted:'#aaaaaa',accent:'#ffffff',slider:'#dddddd',brand:'#ffffff'},'Ice blue':{bg:'#080f1c',panel:'#101e32',well:'#0a1424',border:'#294363',button:'#162941',accent:'#65baff',slider:'#8bcbff',meter:'#4ca8f5',brand:'#8bcbff'},'Purple':{bg:'#100b1b',panel:'#21172f',well:'#160e23',border:'#46315e',button:'#2b1d40',accent:'#b58aff',slider:'#c5a6ff',meter:'#ab79ef',brand:'#c5a6ff'},'Crimson':{bg:'#160b0e',panel:'#28151b',well:'#190d12',border:'#56303b',button:'#321b24',accent:'#ff777e',slider:'#ff9299',meter:'#d95c72',brand:'#ff9299'}};
+const storageKey='vm-edge-theme-v1';let theme={...themeDefaults};
+function cleanTheme(raw){const result={...themeDefaults};for(const k of Object.keys(themeLabels))if(typeof raw?.[k]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[k]))result[k]=raw[k];if(typeof raw?.radius==='number'&&Number.isFinite(raw.radius))result.radius=Math.min(24,Math.max(0,raw.radius));return result}
+try{theme=cleanTheme(JSON.parse(localStorage.getItem(storageKey)||'{}'))}catch(e){}
+const themeMessage=document.getElementById('themeMessage'),themeFields=document.getElementById('themeFields'),themePanel=document.getElementById('themePanel'),themeInputs={};
+function applyTheme(save=true){for(const [k,v] of Object.entries(theme))document.documentElement.style.setProperty('--'+k,k==='radius'?v+'px':v);const h=theme.slider.slice(1),rgb=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);document.documentElement.style.setProperty('--thumb-text',.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#101010':'#ffffff');for(const [k,{input,out}] of Object.entries(themeInputs)){input.value=theme[k];out.textContent=k==='radius'?theme[k]+' px':theme[k].toUpperCase()}if(save){try{localStorage.setItem(storageKey,JSON.stringify(theme));themeMessage.textContent='Saved locally'}catch(e){themeMessage.textContent='Browser storage unavailable — export your theme to keep it.'}}}
+let selectedColor=null;
+const inlineColors=document.getElementById('inlineColors');
+function refreshSwatches(){for(const [k,c] of Object.entries(themeInputs))if(c.swatch)c.swatch.style.background=theme[k];}
+const oldApplyTheme=applyTheme;applyTheme=function(save=true){oldApplyTheme(save);refreshSwatches();};
+function openColor(k){selectedColor=k;inlineColors.hidden=false;inlineColors.replaceChildren();const heading=el('div','themeHead'),title=el('h2','',themeLabels[k]),done=el('button','','Done');done.onclick=()=>{inlineColors.hidden=true;selectedColor=null;applyTheme()};heading.append(title,done);inlineColors.append(heading);const palette=el('div','palette');const shades=['#000000','#151515','#303030','#606060','#909090','#c0c0c0','#e0e0e0','#ffffff','#ff3030','#ff8800','#ffdd00','#aaff00','#00d060','#00ddbb','#00cfff','#3388ff','#5544ff','#9944ff','#ee44dd','#ff4488','#804040','#405080','#407060','#bca080'];const rgb=[];function updateRGB(){const vals=[0,2,4].map(i=>parseInt(theme[k].slice(i+1,i+3),16));rgb.forEach((v,i)=>{v.input.value=vals[i];v.out.textContent=vals[i]})}for(const color of shades){const b=el('button');b.style.background=color;b.setAttribute('aria-label',color);b.onclick=()=>{theme[k]=color;applyTheme();updateRGB()};palette.append(b)}inlineColors.append(palette);for(const [i,name] of ['Red','Green','Blue'].entries()){const row=el('div','rgbRow'),input=el('input'),out=el('output');input.type='range';input.min=0;input.max=255;input.step=1;input.setAttribute('aria-label',name);rgb.push({input,out});input.oninput=()=>{theme[k]='#'+rgb.map(v=>Number(v.input.value).toString(16).padStart(2,'0')).join('');applyTheme();updateRGB()};row.append(el('span','',name),input,out);inlineColors.append(row)}updateRGB();const native=el('input');native.type='color';native.value=theme[k];native.style.cssText='width:100%;height:35px;cursor:pointer';native.oninput=()=>{theme[k]=native.value;applyTheme();updateRGB()};inlineColors.append(el('span','','System color picker (if supported)'),native);inlineColors.scrollIntoView({block:'nearest'});}
+for(const [k,label] of Object.entries({...themeLabels,radius:'Card corner radius'})){const field=document.createElement('div');field.className='themeField';const name=el('span','',label),input=el('input'),out=el('code');if(k==='radius'){field.classList.add('radiusField');input.type='range';input.min=0;input.max=24;input.step=1;themeInputs[k]={input,out};input.oninput=()=>{theme[k]=Number(input.value);applyTheme()};field.append(name,input,out)}else{input.type='color';input.hidden=true;const swatch=el('button','themeSwatch');swatch.setAttribute('aria-label','Change '+label);swatch.onclick=()=>{field.after(inlineColors);openColor(k)};themeInputs[k]={input,out,swatch};field.append(name,swatch)}themeFields.append(field)}
+
+for(const [name,values] of Object.entries(themePresets)){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{theme={...themeDefaults,...values};inlineColors.hidden=true;applyTheme()};document.getElementById('presets').append(b)}
+document.getElementById('themeOpen').onclick=()=>{toggleRecorder(false);themePanel.hidden=false};document.getElementById('themeClose').onclick=()=>{applyTheme();themePanel.hidden=true;inlineColors.hidden=true};document.getElementById('themeReset').onclick=()=>{theme={...themeDefaults};applyTheme()};document.getElementById('themeExport').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(theme,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='voicemeeter-theme.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};const importInput=document.getElementById('themeImport');document.getElementById('themeLoad').onclick=()=>importInput.click();importInput.onchange=async()=>{try{const file=importInput.files[0];if(!file)return;if(file.size>16384)throw Error('File too large');const raw=JSON.parse(await file.text());if(!raw||typeof raw!=='object'||!Object.keys(themeLabels).some(k=>typeof raw[k]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[k])))throw Error('Invalid theme');theme=cleanTheme(raw);applyTheme()}catch(e){themeMessage.textContent='Could not import theme: '+e.message}finally{importInput.value=''}};applyTheme(false);
+
+
+const dragBar=document.getElementById('themeDrag');let drag=null;
+function positionPanel(x,y){const r=themePanel.getBoundingClientRect();themePanel.style.right='auto';themePanel.style.left=Math.max(0,Math.min(x,innerWidth-r.width))+'px';themePanel.style.top=Math.max(0,Math.min(y,innerHeight-r.height))+'px';}
+function clampPanel(){if(!themePanel.hidden){const r=themePanel.getBoundingClientRect();positionPanel(r.left,r.top)}}
+dragBar.addEventListener('pointerdown',e=>{if(e.target.closest('button')||drag)return;e.preventDefault();const r=themePanel.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};dragBar.setPointerCapture(e.pointerId)});
+dragBar.addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId)positionPanel(e.clientX-drag.x,e.clientY-drag.y)});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])dragBar.addEventListener(event,e=>{if(drag?.id===e.pointerId)drag=null});
+window.addEventListener('resize',clampPanel);document.getElementById('themeOpen').addEventListener('click',clampPanel);
+
+const layoutDefaults={channels:[0,5,6,7],routes:['A1','A2','B1','B2'],groups:['processing','mute','solo','mono','reset','meters'],labels:{}};
+let layout=JSON.parse(JSON.stringify(layoutDefaults));try{const x=JSON.parse(localStorage.getItem('vm-edge-layout')||'null');if(x){for(const k of ['channels','routes','groups'])if(Array.isArray(x[k]))layout[k]=layoutDefaults[k].concat(k==='channels'?ids:k==='routes'?routes:[]).filter((v,i,a)=>a.indexOf(v)===i&&x[k].includes(v));if(x.labels&&typeof x.labels==='object')layout.labels=x.labels}}catch(e){}
+function resizeMixer(){const n=layout.channels.length;const cols=Math.max(1,Math.min(n,Math.floor((innerWidth-20)/280)));main.style.gridTemplateColumns=`repeat(${Math.min(cols,innerWidth<1100?2:8)},minmax(0,1fr))`;}
+function applyLayout(){for(const card of main.children){const id=Number(card.dataset.channel);card.hidden=!layout.channels.includes(id);card.querySelector('h2').textContent=typeof layout.labels[id]==='string'&&layout.labels[id].trim()?layout.labels[id].slice(0,40):names[id];const reset=card.querySelector('.gainReset'), canReset=layout.groups.includes('reset');reset.classList.toggle('noReset',!canReset);reset.disabled=!canReset||!connected||!controls.get('Strip['+id+'].Gain')?.available;reset.setAttribute('aria-label',canReset?'Reset '+card.querySelector('h2').textContent+' gain to 0.0 dB':'Gain readout');card.querySelector('.settings').hidden=!layout.groups.includes('processing');card.querySelector('.meters').hidden=!layout.groups.includes('meters');card.querySelector('.mix').style.gridTemplateColumns=layout.groups.includes('meters')?'26px minmax(0,1fr)':'minmax(0,1fr)';for(const b of card.querySelectorAll('.footer button')){const key={'MUTE':'mute','SOLO':'solo','MONO':'mono','0 dB':'reset'}[b.textContent];b.hidden=!layout.groups.includes(key)}card.querySelector('.footer').hidden=[...card.querySelectorAll('.footer button')].every(b=>b.hidden);card.querySelector('.routeWrap').hidden=!layout.routes.length;card.querySelector('.centerCol').style.gridTemplateColumns=layout.routes.length?'minmax(0,1fr) minmax(76px,40%)':'minmax(0,1fr)'}for(const b of document.querySelectorAll('[data-route]'))b.hidden=!layout.routes.includes(b.dataset.route);resizeMixer();try{localStorage.setItem('vm-edge-layout',JSON.stringify(layout))}catch(e){}}
+function buildOptions(){for(const [key,items,target] of [['channels',ids,'channelOptions'],['routes',routes,'routeOptions'],['groups',layoutDefaults.groups,'controlOptions']]){const parent=document.getElementById(target);parent.replaceChildren();for(const v of items){const l=el('label',key==='channels'?'channelOption':''),c=el('input');c.type='checkbox';c.checked=layout[key].includes(v);c.onchange=()=>{if(c.checked)layout[key].push(v);else layout[key]=layout[key].filter(x=>x!==v);applyLayout()};l.append(c,el('span','',key==='channels'?names[v]:v));if(key==='channels'){const t=el('input');t.type='text';t.maxLength=40;t.value=layout.labels[v]||'';t.placeholder='Custom channel name';t.oninput=()=>{layout.labels[v]=t.value;applyLayout()};l.append(t)}parent.append(l)}}}
+document.getElementById('settingsTab').onclick=()=>{toggleRecorder(false);main.hidden=true;document.getElementById('settingsPage').hidden=false;document.getElementById('mixerTab').setAttribute('aria-pressed','false');document.getElementById('settingsTab').setAttribute('aria-pressed','true');buildOptions()};document.getElementById('resetLayout').onclick=()=>{layout=JSON.parse(JSON.stringify(layoutDefaults));applyLayout();buildOptions()};window.addEventListener('resize',resizeMixer);applyLayout();poll();
+</script>
+</body>
+</html>

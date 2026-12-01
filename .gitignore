@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+widget.log*
+sound-folders.json
