@@ -1,6 +1,8 @@
 # Release gates
 
-Offline: run `python -m unittest -v test_beta`. Covers filtered reads and meters, allowed recorder commands and rejected pause, range validation, sound file restrictions and HTTP token validation.
+Offline: run `python -m unittest -v test_beta`. Covers filtered reads and meters, allowed recorder commands and rejected pause, range validation, sound file restrictions and HTTP token validation. Also covers response caching: shared `/api/state` responses per query, invalidation after writes, `index.html` ETag/304 and reload on file change, and `sound-folders.json` reload on change.
+
+CI: `.github/workflows/tests.yml` runs the offline suite on Windows x64 with Python 3.9, 3.12 and 3.14 for every push to `main` and every pull request.
 
 Windows/iCUE checklist (not yet verified):
 - [ ] Existing installation upgrade and clean installation without admin privileges

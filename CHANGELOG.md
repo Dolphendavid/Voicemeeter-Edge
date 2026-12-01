@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Cached `/api/state` responses for 80 ms per channel/tape/meter selection so multiple clients (browser + iCUE) share one DLL read; any write clears the cache.
+- Served `index.html` from memory with an ETag (304 on revalidation); it reloads automatically when the file changes.
+- Cached `sound-folders.json` until the file changes.
+- Added cache unit tests and a GitHub Actions workflow.
+
 ## 0.1.0-beta.2
 - Added a one-tap 0.0 dB gain reset to all eight input channel headers.
 

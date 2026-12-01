@@ -1,4 +1,4 @@
-import ctypes as C, json, math, time, threading, secrets, logging, os, sys
+import ctypes as C, json, math, time, threading, secrets, logging, os, sys, hashlib
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
@@ -19,12 +19,50 @@ COMMANDS={'Recorder.'+r for r in ['play','stop','record','rew','ff','replay']}
 lock=threading.RLock()
 SOUND_EXT={'.wav','.mp3','.aif','.aiff','.bwf'}
 CONFIG=BASE/'sound-folders.json'
+STATE_TTL=0.08  # seconds; below the 100 ms meter poll so one client always gets fresh data, extra clients share it
+class TTLCache:
+ """Small time-based cache. Callers producing values should hold the global lock to avoid duplicate work."""
+ def __init__(self,ttl,clock=time.monotonic,max_entries=64):
+  self.ttl=ttl; self.clock=clock; self.max_entries=max_entries; self.entries={}; self.guard=threading.Lock()
+ def get(self,key,produce):
+  now=self.clock()
+  with self.guard:
+   hit=self.entries.get(key)
+   if hit and now-hit[0]<self.ttl: return hit[1]
+  value=produce()
+  with self.guard:
+   if len(self.entries)>=self.max_entries:
+    self.entries={k:e for k,e in self.entries.items() if now-e[0]<self.ttl}
+    if len(self.entries)>=self.max_entries: self.entries.clear()
+   self.entries[key]=(now,value)
+  return value
+ def clear(self):
+  with self.guard: self.entries.clear()
+STATE_CACHE=TTLCache(STATE_TTL)
+class Page:
+ """index.html rendered once and kept in memory; re-read only when the file's mtime/size changes."""
+ def __init__(self,path): self.path=path; self.key=None; self.body=b''; self.etag=''; self.guard=threading.Lock()
+ def get(self):
+  st=self.path.stat(); key=(st.st_mtime_ns,st.st_size,TOKEN)
+  with self.guard:
+   if key!=self.key:
+    self.body=self.path.read_text(encoding='utf-8').replace('__TOKEN__',TOKEN).encode()
+    self.etag='"'+hashlib.sha256(self.body).hexdigest()[:32]+'"'; self.key=key
+   return self.body,self.etag
+PAGE=Page(BASE/'index.html')
+_roots={'key':None,'value':[]}
+_roots_guard=threading.Lock()
 def roots():
- if CONFIG.exists():
-  raw=json.loads(CONFIG.read_text(encoding='utf-8-sig'))
-  if not isinstance(raw,list): raise ValueError('sound-folders.json must contain a list of folder paths')
- else: raw=[str(Path.home()/'Music')]
- return [Path(x).expanduser().resolve() for x in raw if isinstance(x,str) and Path(x).expanduser().is_absolute()]
+ try: st=CONFIG.stat(); key=(str(CONFIG),st.st_mtime_ns,st.st_size)
+ except FileNotFoundError: key=(str(CONFIG),None)
+ with _roots_guard:
+  if _roots['key']!=key:
+   if key[1] is not None:
+    raw=json.loads(CONFIG.read_text(encoding='utf-8-sig'))
+    if not isinstance(raw,list): raise ValueError('sound-folders.json must contain a list of folder paths')
+   else: raw=[str(Path.home()/'Music')]
+   _roots['value']=[Path(x).expanduser().resolve() for x in raw if isinstance(x,str) and Path(x).expanduser().is_absolute()]; _roots['key']=key
+  return list(_roots['value'])
 def safe_path(root,relative):
  if type(root) is not int or not isinstance(relative,str): raise ValueError('Invalid path')
  folders=roots()
@@ -140,12 +178,19 @@ mixer=None
 class Handler(BaseHTTPRequestHandler):
  def log_message(self,*a): pass
  def valid(self): return self.headers.get('Host') in (f'127.0.0.1:{PORT}',f'localhost:{PORT}')
- def reply(self,status,data,ctype='application/json'):
+ def reply(self,status,data,ctype='application/json',headers=None):
   if not isinstance(data,bytes): data=json.dumps(data).encode()
-  self.send_response(status); self.send_header('Content-Type',ctype); self.send_header('Content-Length',str(len(data))); self.send_header('Cache-Control','no-store'); self.end_headers(); self.wfile.write(data)
+  self.send_response(status)
+  if status!=304: self.send_header('Content-Type',ctype); self.send_header('Content-Length',str(len(data)))
+  for k,v in {'Cache-Control':'no-store',**(headers or {})}.items(): self.send_header(k,v)
+  self.end_headers()
+  if status!=304: self.wfile.write(data)
  def do_GET(self):
   if not self.valid(): return self.reply(403,{})
-  if self.path.split('?',1)[0]=='/': return self.reply(200,(BASE/'index.html').read_text(encoding='utf-8').replace('__TOKEN__',TOKEN).encode(),'text/html; charset=utf-8')
+  if self.path.split('?',1)[0]=='/':
+   body,etag=PAGE.get(); headers={'ETag':etag,'Cache-Control':'private, no-cache'}
+   if etag in (x.strip() for x in self.headers.get('If-None-Match','').split(',')): return self.reply(304,b'',headers=headers)
+   return self.reply(200,body,'text/html; charset=utf-8',headers)
   if self.headers.get('X-Mixer-Token')==TOKEN:
    try:
     url=urlsplit(self.path)
@@ -158,8 +203,9 @@ class Handler(BaseHTTPRequestHandler):
     q=parse_qs(urlsplit(self.path).query,keep_blank_values=True)
     selected=sorted(set(int(x) for x in q.get('channels',[','.join(map(str,IDS))])[0].split(',') if x))
     if any(x not in IDS for x in selected): raise ValueError('Invalid channel')
-    with lock: state=mixer.state(selected,q.get('tape',['1'])[0]=='1',q.get('meters',['1'])[0]=='1')
-    return self.reply(200,state)
+    key=(tuple(selected),q.get('tape',['1'])[0]=='1',q.get('meters',['1'])[0]=='1')
+    with lock: body=STATE_CACHE.get(key,lambda:json.dumps(mixer.state(*key)).encode())
+    return self.reply(200,body)
    except Exception as e: logging.exception('State'); return self.reply(503,{'connected':False,'error':str(e)})
   return self.reply(404,{})
  def do_POST(self):
@@ -169,9 +215,9 @@ class Handler(BaseHTTPRequestHandler):
    if not 0<n<=16384: raise ValueError('Invalid length')
    data=json.loads(self.rfile.read(n))
    if self.path=='/api/sounds/load':
-    with lock: name=mixer.load(data['root'],data['path'])
+    with lock: name=mixer.load(data['root'],data['path']); STATE_CACHE.clear()
     return self.reply(200,{'loaded':name})
-   with lock: mixer.set(data['parameter'],data['value'])
+   with lock: mixer.set(data['parameter'],data['value']); STATE_CACHE.clear()
    self.reply(200,{'ok':True})
   except Exception as e: self.reply(400,{'error':str(e)})
 if __name__=='__main__':
